@@ -8,7 +8,7 @@ In the activated course environment, run:
 ```bash
 git clone -b develop-orin https://github.com/MaoMoe/LeRobot-SO-ARM101.git lerobot
 cd lerobot
-python -m pip install -e ".[feetech,dataset,viz]"
+python -m pip install -e ".[feetech,dataset,viz,hardware]"
 ```
 
 For the Orin Nano web console, see [XR Workflow](xr-workflow/README.md). The course release excludes the internal BLE tools submodule.

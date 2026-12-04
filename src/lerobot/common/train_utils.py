@@ -13,6 +13,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import os
+import stat
 from pathlib import Path
 
 from torch.optim import Optimizer
@@ -62,8 +64,26 @@ def update_last_checkpoint(checkpoint_dir: Path) -> Path:
     last_checkpoint_dir = checkpoint_dir.parent / LAST_CHECKPOINT_LINK
     if last_checkpoint_dir.is_symlink():
         last_checkpoint_dir.unlink()
-    relative_target = checkpoint_dir.relative_to(checkpoint_dir.parent)
-    last_checkpoint_dir.symlink_to(relative_target)
+    elif (
+        os.name == "nt"
+        and os.path.lexists(last_checkpoint_dir)
+        and last_checkpoint_dir.lstat().st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    ):
+        # A junction is not reported as a symlink on Windows.
+        last_checkpoint_dir.rmdir()
+
+    try:
+        last_checkpoint_dir.symlink_to(checkpoint_dir.name, target_is_directory=True)
+    except OSError as error:
+        if os.name != "nt" or getattr(error, "winerror", None) != 1314:
+            raise
+
+        # Standard Windows users can create directory junctions without symlink privileges.
+        from _winapi import CreateJunction
+
+        CreateJunction(str(checkpoint_dir.resolve()), str(last_checkpoint_dir.absolute()))
+
+    return last_checkpoint_dir
 
 
 def save_checkpoint(
