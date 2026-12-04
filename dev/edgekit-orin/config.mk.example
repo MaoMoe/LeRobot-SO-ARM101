@@ -1,0 +1,5 @@
+PROJECT_NAME := lerobot-orin
+SSH_ALIAS := jetson-orin
+JETSON_HOST := 192.0.2.10
+JETSON_USER := xrrobot
+REMOTE_WORKSPACE := /home/xrrobot/xrwork/lerobot
